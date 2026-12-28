@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Renders the GitOps layer exactly as Argo CD does and validates it. Needs internet, not AWS.
 source "$(dirname "$0")/../scripts/lib.sh"
 require helm kubeconform python3

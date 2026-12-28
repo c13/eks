@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Sandbox lifetime. The expiry time is a tag of the cluster, so the scheduled workflow and any
 # engineer see the same value.
 #   ttl.sh set [hours]   (re)start the timer, default SANDBOX_TTL_HOURS or 8

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Runs terragrunt in GitHub Actions. The repository is public, and so are its logs: full output stays
 # on the runner, only resource addresses and totals are printed.
 #   ci-terragrunt.sh plan | apply

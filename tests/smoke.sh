@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Read-only checks after a deployment. Safe for every environment.
 source "$(dirname "$0")/../scripts/lib.sh"
 require aws kubectl

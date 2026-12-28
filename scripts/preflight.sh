@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Checks everything that would otherwise fail in the middle of a deployment.
 source "$(dirname "$0")/lib.sh"
 

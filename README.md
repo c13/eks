@@ -29,7 +29,8 @@ More: [architecture](docs/architecture.md), [why it is built this way](docs/deci
 ## Quick start: sandbox
 
 **You need** an AWS account with administrator access, macOS or Linux, and [mise](https://mise.jdx.dev), which installs
-Terraform, Terragrunt, kubectl and the other tools in the versions from `mise.toml`.
+Terraform, Terragrunt, kubectl and the other tools in the versions from `mise.toml`. The bash and make that ship with
+macOS are sufficient.
 
 ```bash
 mise install

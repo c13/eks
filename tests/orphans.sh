@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Fails if billable resources of the environment are left after destroy.
 source "$(dirname "$0")/../scripts/lib.sh"
 require aws

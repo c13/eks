@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Prints the `addons` map for live/_versions.hcl with the default version of every EKS addon for the
 # Kubernetes version in use. Needs only eks:DescribeAddonVersions.
 source "$(dirname "$0")/lib.sh"

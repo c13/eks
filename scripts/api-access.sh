@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Lets a CI runner reach the public API endpoint of the sandbox for the duration of a job.
 #   api-access.sh open    add the public IP of this machine
 #   api-access.sh close   restore API_ALLOWED_CIDRS

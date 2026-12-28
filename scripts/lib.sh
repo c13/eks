@@ -1,5 +1,6 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Shared helpers. Source it, do not run it.
+# All scripts must work with bash 3.2, the version that macOS ships.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

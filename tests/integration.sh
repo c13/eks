@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Creates real nodes, so it costs money. Verifies what static checks cannot: node provisioning on
 # both architectures, network policy, IMDS isolation, volumes and scale down.
 source "$(dirname "$0")/../scripts/lib.sh"

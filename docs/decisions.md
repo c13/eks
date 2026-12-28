@@ -38,6 +38,7 @@ An accepted decision is not edited but replaced by a new entry. Secret values ar
 | [023](#adr-023) | Karpenter in sandbox runs on Spot | Accepted | 2026-12-28 |
 | [024](#adr-024) | Separate CI roles and hidden Terraform output | Accepted | 2026-12-28 |
 | [025](#adr-025) | What was not carried over from the old code | Accepted | 2026-12-28 |
+| [026](#adr-026) | Scripts run on the stock bash and make of macOS | Accepted | 2026-12-28 |
 
 ---
 
@@ -328,6 +329,18 @@ An accepted decision is not edited but replaced by a new entry. Secret values ar
   off by default.
 - **ECR enhanced scanning.** The paid Amazon Inspector is replaced by basic scanning.
 - **Instance categories `i` and `d`.** No component needs local disks.
+
+<a id="adr-026"></a>
+## ADR-026. Scripts run on the stock bash and make of macOS
+**Status:** Accepted · 2026-12-28
+
+- **Context:** macOS ships with bash 3.2 and GNU make 3.81. `tests/chaos.sh` used associative arrays from bash 4 and did not run on a Mac.
+- **Decision:** scripts run with `/bin/bash` and use no bash 4 features. The Makefile does not rely on `.SHELLFLAGS`: make 3.81 does not know
+  this variable.
+- **Why:** a new user does not have to install a second bash, and the behaviour does not depend on the order of directories in `PATH`.
+- **Alternative:** require bash 5 from Homebrew. The code would be shorter, but there would be an extra installation step and a confusing error
+  for those who skip it.
+- **Consequences:** no associative arrays and no `mapfile`. `make lint` enforces this, and CI has a job on macOS.
 
 ---
 

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Runs chaos experiments against the sample workload and measures availability.
 #   chaos.sh                 all Chaos Mesh experiments
 #   chaos.sh pod-kill ...    selected experiments
@@ -16,9 +16,25 @@ kubectl get namespace "$NS" >/dev/null 2>&1 || die "enable sample_workloads in l
   die "$NS is not annotated for chaos"
 
 DIR="$ROOT/chaos/experiments"
-# Below this share of successful requests an experiment fails.
-declare -A SLO=([pod-kill]=95 [network-latency]=99 [network-loss]=80 [cpu-stress]=95 [memory-stress]=95 [spot-interruption]=95 [node-termination]=90)
-declare -A DURATION=([pod-kill]=60 [spot-interruption]=300 [node-termination]=300)
+# Share of successful requests in percent below which an experiment fails. Associative arrays would be
+# shorter, but bash 3.2 does not have them.
+slo() {
+  case "$1" in
+    network-latency) echo 99 ;;
+    pod-kill | cpu-stress | memory-stress | spot-interruption) echo 95 ;;
+    node-termination) echo 90 ;;
+    network-loss) echo 80 ;;
+    *) die "unknown experiment: $1" ;;
+  esac
+}
+
+# Seconds to measure. Replacing a node takes minutes.
+duration() {
+  case "$1" in
+    spot-interruption | node-termination) echo 300 ;;
+    *) echo 60 ;;
+  esac
+}
 
 if (($#)); then experiments=("$@"); else experiments=(pod-kill network-latency network-loss cpu-stress memory-stress); fi
 
@@ -64,7 +80,7 @@ measure() { # measure <seconds>: prints "<succeeded> <total>"
 
 failed=0
 for name in "${experiments[@]}"; do
-  [[ -n "${SLO[$name]:-}" ]] || die "unknown experiment: $name"
+  target="$(slo "$name")" # exits on an unknown name
   log "$name"
   current="$name"
   if [[ -f "$DIR/$name.yaml" ]]; then
@@ -80,11 +96,11 @@ for name in "${experiments[@]}"; do
     aws fis start-experiment --region "$AWS_REGION" --experiment-template-id "$template" --query experiment.id --output text
   fi
 
-  read -r good total < <(measure "${DURATION[$name]:-60}")
+  read -r good total < <(measure "$(duration "$name")")
   percent=$((good * 100 / (total > 0 ? total : 1)))
-  if ((percent >= SLO[$name])); then ok "availability ${percent}% (target ${SLO[$name]}%)"; else
+  if ((percent >= target)); then ok "availability ${percent}% (target ${target}%)"; else
     failed=1
-    printf '  FAIL availability %s%% (target %s%%)\n' "$percent" "${SLO[$name]}"
+    printf '  FAIL availability %s%% (target %s%%)\n' "$percent" "$target"
   fi
 
   [[ ! -f "$DIR/$name.yaml" ]] || kubectl delete -f "$DIR/$name.yaml" --timeout=2m >/dev/null

@@ -34,3 +34,16 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }} # tflint plugin download rate limit
       - name: Lock files match the code
         run: git diff --exit-code -- 'modules/**/.terraform.lock.hcl'
+
+  macos-shell:
+    # The scripts must run with the bash 3.2 and make 3.81 that macOS ships.
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          /bin/bash --version | head -1
+          for f in scripts/*.sh tests/*.sh; do /bin/bash -n "$f"; done
+          /usr/bin/make help

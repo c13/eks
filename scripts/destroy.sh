@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Destroys one environment. Load balancers, volumes and nodes are created by controllers inside the
 # cluster and are unknown to Terraform, so they must go first, while the controllers still run.
 source "$(dirname "$0")/lib.sh"
