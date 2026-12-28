@@ -1,0 +1,15 @@
+# Expected: TCP retransmits hide most of the loss, some requests become slow.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: network-loss
+  namespace: chaos-sandbox
+spec:
+  action: loss
+  mode: all
+  selector:
+    namespaces: [chaos-sandbox]
+    labelSelectors: { app: echo }
+  loss:
+    loss: "20"
+  duration: 60s

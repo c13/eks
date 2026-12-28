@@ -1,0 +1,17 @@
+# Expected: the container exceeds its 128Mi limit, is OOMKilled and restarts. With Robusta enabled
+# this produces an incident with an investigation.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: memory-stress
+  namespace: chaos-sandbox
+spec:
+  mode: one
+  selector:
+    namespaces: [chaos-sandbox]
+    labelSelectors: { app: echo }
+  stressors:
+    memory:
+      workers: 1
+      size: 200MB
+  duration: 60s

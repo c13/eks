@@ -1,0 +1,12 @@
+# Expected: the service keeps answering, the Deployment replaces the pod.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: pod-kill
+  namespace: chaos-sandbox
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [chaos-sandbox]
+    labelSelectors: { app: echo }
