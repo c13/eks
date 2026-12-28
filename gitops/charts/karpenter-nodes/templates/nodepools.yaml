@@ -1,0 +1,44 @@
+{{- $v := .Values -}}
+{{- range $name, $pool := .Values.nodePools }}
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: {{ $name }}
+spec:
+  weight: {{ $pool.weight }}
+  limits:
+    {{- toYaml $pool.limits | nindent 4 }}
+  template:
+    metadata:
+      labels:
+        node-role: apps
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+      expireAfter: {{ $v.expireAfter }}
+      terminationGracePeriod: {{ $v.terminationGracePeriod }}
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: [{{ $pool.capacityType | quote }}]
+        - key: kubernetes.io/arch
+          operator: In
+          values: {{ toJson $v.architectures }}
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.k8s.aws/instance-category
+          operator: In
+          values: {{ toJson $v.instanceCategories }}
+        - key: karpenter.k8s.aws/instance-generation
+          operator: Gt
+          values: [{{ $v.minInstanceGeneration | quote }}]
+        - key: karpenter.k8s.aws/instance-cpu
+          operator: In
+          values: {{ toJson $v.instanceCpu }}
+  disruption:
+    {{- toYaml $v.disruption | nindent 4 }}
+{{- end }}

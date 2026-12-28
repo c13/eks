@@ -1,0 +1,9 @@
+# No volumes: metrics are lost when the pod moves, which is fine for a sandbox.
+alertmanager:
+  enabled: false
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    resources:
+      requests: { cpu: 100m, memory: 512Mi }
+      limits: { memory: 1Gi }

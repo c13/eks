@@ -1,0 +1,11 @@
+controllerManager:
+  replicaCount: 1
+  # Only namespaces annotated with chaos-mesh.org/inject=enabled can be targeted.
+  enableFilterNamespace: true
+chaosDaemon:
+  runtime: containerd
+  socketPath: /run/containerd/containerd.sock
+dashboard:
+  create: false
+dnsServer:
+  create: false

@@ -1,0 +1,41 @@
+clusterName: ""
+nodeRole: ""
+# Pinned alias from live/_versions.hcl. @latest would replace nodes on every AMI release.
+amiAlias: ""
+associatePublicIPAddress: false
+
+rootVolumeSize: 50Gi
+
+# Reserved for system daemons, so that pods cannot starve kubelet and containerd.
+systemReserved:
+  cpu: 100m
+  memory: 100Mi
+
+architectures: [amd64, arm64]
+instanceCategories: [c, m, r]
+# Generation 6 and newer: better price-performance and Nitro.
+minInstanceGeneration: 5
+instanceCpu: ["2", "4", "8"]
+
+expireAfter: 720h
+# Upper bound for draining a node, even if a PodDisruptionBudget blocks it.
+terminationGracePeriod: 1h
+
+nodePools:
+  # Higher weight is tried first. If no Spot capacity is available Karpenter falls back to On-Demand.
+  spot:
+    capacityType: spot
+    weight: 50
+    limits: { cpu: "100", memory: 400Gi }
+  # Workloads that must not be interrupted select it with
+  # nodeSelector: { karpenter.sh/capacity-type: on-demand }
+  on-demand:
+    capacityType: on-demand
+    weight: 10
+    limits: { cpu: "50", memory: 200Gi }
+
+disruption:
+  consolidationPolicy: WhenEmptyOrUnderutilized
+  consolidateAfter: 1m
+  budgets:
+    - nodes: "100%"

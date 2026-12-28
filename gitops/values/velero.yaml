@@ -1,0 +1,24 @@
+# The plugin minor version must match Velero: 1.14.x for Velero 1.18.x.
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.14.5
+    volumeMounts:
+      - name: plugins
+        mountPath: /target
+serviceAccount:
+  server:
+    name: velero-server
+# EKS Pod Identity instead of a credentials file.
+credentials:
+  useSecret: false
+schedules:
+  daily:
+    schedule: "0 2 * * *"
+    template:
+      ttl: 720h
+      snapshotVolumes: true
+      # Argo CD restores these from Git.
+      excludedNamespaces: [kube-system, argocd, kyverno]
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { memory: 512Mi }
