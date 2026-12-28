@@ -1,0 +1,5 @@
+# Repository and revision that Argo CD follows.
+repoURL: https://example.com/repo.git
+targetRevision: main
+# Values for the gitops/apps chart.
+values: {}
