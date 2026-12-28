@@ -1,0 +1,51 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":dependencyDashboard"],
+  "timezone": "Europe/Berlin",
+  "schedule": ["before 8am on monday"],
+  "minimumReleaseAge": "7 days",
+  "prConcurrentLimit": 5,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Upstream charts in the GitOps catalog",
+      "managerFilePatterns": ["/^gitops/apps/values\\.yaml$/"],
+      "matchStrings": ["repo: (?<registryUrl>https://\\S+)\\n\\s+name: (?<depName>\\S+)\\n\\s+version: (?<currentValue>\\S+)"],
+      "datasourceTemplate": "helm"
+    },
+    {
+      "customType": "regex",
+      "description": "Karpenter",
+      "managerFilePatterns": ["/^live/_versions\\.hcl$/"],
+      "matchStrings": ["karpenter = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "public.ecr.aws/karpenter/karpenter",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Argo CD",
+      "managerFilePatterns": ["/^live/_versions\\.hcl$/"],
+      "matchStrings": ["argocd\\s+= \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "argo-cd",
+      "registryUrlTemplate": "https://argoproj.github.io/argo-helm",
+      "datasourceTemplate": "helm"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Major updates need a human: upgrade notes and a sandbox run",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Both EKS modules must have the same version",
+      "matchPackageNames": ["terraform-aws-modules/eks/aws"],
+      "groupName": "terraform-aws-eks"
+    },
+    {
+      "description": "Kyverno and its policies are released together",
+      "matchPackageNames": ["kyverno", "kyverno-policies"],
+      "groupName": "kyverno"
+    }
+  ]
+}

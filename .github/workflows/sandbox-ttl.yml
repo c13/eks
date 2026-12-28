@@ -1,0 +1,56 @@
+# Destroys the sandbox when its ExpiresAt tag is in the past. Enabled by the repository variable
+# SANDBOX_TTL_ENABLED=true.
+name: sandbox-ttl
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: environment-sandbox
+  cancel-in-progress: false
+
+jobs:
+  destroy-expired:
+    if: vars.SANDBOX_TTL_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: sandbox
+    env:
+      ENV: sandbox
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      PROJECT: ${{ vars.PROJECT }}
+      API_ALLOWED_CIDRS: ${{ vars.API_ALLOWED_CIDRS }}
+      CLUSTER_ADMIN_ARNS: ${{ vars.CLUSTER_ADMIN_ARNS }}
+      CLUSTER_VIEW_ARNS: ${{ vars.CLUSTER_VIEW_ARNS }}
+      DOMAIN: ${{ vars.DOMAIN }}
+      GITOPS_REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+      GITOPS_REVISION: ${{ vars.GITOPS_REVISION || 'main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-duration-seconds: 7200
+          mask-aws-account-id: true
+      - id: ttl
+        run: |
+          if scripts/ttl.sh expired; then echo "expired=true" >>"$GITHUB_OUTPUT"; fi
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        if: steps.ttl.outputs.expired == 'true'
+      - name: Destroy
+        if: steps.ttl.outputs.expired == 'true'
+        run: |
+          scripts/api-access.sh open
+          # Logs of a public repository are public, keep the full output on the runner.
+          scripts/destroy.sh >destroy.log 2>&1 || { grep -E '==>|LEFT|error|Error:' destroy.log; exit 1; }
+          grep -E '==>| ok|Destroy complete' destroy.log

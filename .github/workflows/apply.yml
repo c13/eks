@@ -1,0 +1,94 @@
+# Manual deployment: plan, approval of the GitHub Environment, apply, smoke tests.
+# prod must have required reviewers: Settings > Environments > prod.
+name: apply
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment
+        type: choice
+        options: [sandbox, staging, prod]
+        default: sandbox
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: environment-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: plan-${{ inputs.environment }}
+    env:
+      ENV: ${{ inputs.environment }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      PROJECT: ${{ vars.PROJECT }}
+      API_ALLOWED_CIDRS: ${{ vars.API_ALLOWED_CIDRS }}
+      CLUSTER_ADMIN_ARNS: ${{ vars.CLUSTER_ADMIN_ARNS }}
+      CLUSTER_VIEW_ARNS: ${{ vars.CLUSTER_VIEW_ARNS }}
+      DOMAIN: ${{ vars.DOMAIN }}
+      GITOPS_REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+      GITOPS_REVISION: ${{ vars.GITOPS_REVISION || 'main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+      - run: scripts/ci-terragrunt.sh plan
+
+  apply:
+    needs: plan
+    # The production API is private: these jobs need a self-hosted runner inside the VPC.
+    runs-on: ${{ inputs.environment == 'sandbox' && 'ubuntu-latest' || vars.VPC_RUNNER_LABEL || 'vpc-runner' }}
+    timeout-minutes: 90
+    environment: ${{ inputs.environment }}
+    env:
+      ENV: ${{ inputs.environment }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      PROJECT: ${{ vars.PROJECT }}
+      API_ALLOWED_CIDRS: ${{ vars.API_ALLOWED_CIDRS }}
+      CLUSTER_ADMIN_ARNS: ${{ vars.CLUSTER_ADMIN_ARNS }}
+      CLUSTER_VIEW_ARNS: ${{ vars.CLUSTER_VIEW_ARNS }}
+      DOMAIN: ${{ vars.DOMAIN }}
+      GITOPS_REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+      GITOPS_REVISION: ${{ vars.GITOPS_REVISION || 'main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-duration-seconds: 7200
+          mask-aws-account-id: true
+      - name: Let the runner reach the sandbox API
+        if: inputs.environment == 'sandbox'
+        run: |
+          ip="$(curl -fsS https://checkip.amazonaws.com)"
+          echo "BASE_CIDRS=$API_ALLOWED_CIDRS" >>"$GITHUB_ENV"
+          echo "API_ALLOWED_CIDRS=$API_ALLOWED_CIDRS,$ip/32" >>"$GITHUB_ENV"
+      - run: scripts/preflight.sh
+      - run: scripts/ci-terragrunt.sh apply
+      - name: Start the sandbox timer
+        if: inputs.environment == 'sandbox'
+        run: scripts/ttl.sh set
+      - name: Smoke tests
+        run: tests/smoke.sh
+      - name: Close API access
+        if: always() && inputs.environment == 'sandbox' && env.BASE_CIDRS
+        run: API_ALLOWED_CIDRS="$BASE_CIDRS" scripts/api-access.sh close

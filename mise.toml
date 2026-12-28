@@ -1,0 +1,12 @@
+# Tool versions for engineers and CI. `mise install` installs all of them.
+[tools]
+terraform = "1.17.3"
+terragrunt = "1.2.4"
+tflint = "0.66.0"
+trivy = "0.77.0"
+kubeconform = "0.8.0"
+helm = "4.3.3"
+kubectl = "1.36"
+shellcheck = "latest"
+actionlint = "latest"
+awscli = "2"

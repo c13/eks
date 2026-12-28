@@ -1,0 +1,8 @@
+# Every exception has a reason. Remove it when the reason is gone.
+misconfigurations:
+  - id: AWS-0132
+    paths: ["modules/account/cloudtrail.tf", "modules/platform/storage.tf"]
+    statement: SSE-S3 is enabled. A customer managed key adds cost and protects against no additional threat here.
+  - id: AWS-0015
+    paths: ["modules/account/cloudtrail.tf"]
+    statement: Same as AWS-0132 for the trail itself.
