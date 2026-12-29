@@ -39,6 +39,7 @@ An accepted decision is not edited but replaced by a new entry. Secret values ar
 | [024](#adr-024) | Separate CI roles and hidden Terraform output | Accepted | 2026-12-28 |
 | [025](#adr-025) | What was not carried over from the old code | Accepted | 2026-12-28 |
 | [026](#adr-026) | Scripts run on the stock bash and make of macOS | Accepted | 2026-12-28 |
+| [027](#adr-027) | Outbound traffic of nodes is not restricted | Accepted | 2026-12-29 |
 
 ---
 
@@ -341,6 +342,18 @@ An accepted decision is not edited but replaced by a new entry. Secret values ar
 - **Alternative:** require bash 5 from Homebrew. The code would be shorter, but there would be an extra installation step and a confusing error
   for those who skip it.
 - **Consequences:** no associative arrays and no `mapfile`. `make lint` enforces this, and CI has a job on macOS.
+
+<a id="adr-027"></a>
+## ADR-027. Outbound traffic of nodes is not restricted
+**Status:** Accepted · 2026-12-29
+
+- **Context:** in CI Trivy reported as CRITICAL a rule of the EKS module that allows nodes any outbound traffic.
+- **Decision:** keep the rule and make an exception for this finding in that file only.
+- **Why:** nodes pull images and call AWS APIs, and the addresses of these services change. A security group can filter only by IP, so such a
+  list would break constantly.
+- **Alternative:** AWS Network Firewall with filtering by domain. It is expensive and only needed for compliance requirements.
+- **Consequences:** a compromised pod can send data out if its namespace has no NetworkPolicy that restricts egress. Such a policy is
+  mandatory for sensitive applications.
 
 ---
 

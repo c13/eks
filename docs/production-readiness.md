@@ -9,7 +9,8 @@ Tick an item only when there is evidence: a link to a run or the output of a com
 - [x] All charts render with our values and match the schemas of Kubernetes 1.36 and the CRDs
 - [x] tflint, Trivy, shellcheck and actionlint report no errors
 
-The checks used OpenTofu 1.13, because the Terraform Registry was not reachable. Trivy did not scan the code of the upstream modules.
+The first checks used OpenTofu 1.13. CI then repeated validate, tests and rendering with Terraform 1.17 and Helm 4, and Trivy also
+scanned the code of the upstream modules: [PR #1](https://github.com/c13/eks/pull/1).
 
 ## Before the first deployment
 

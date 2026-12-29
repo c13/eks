@@ -27,6 +27,7 @@ Use `restricted` for your own namespaces.
 
 ## Known trade-offs
 
+- Outbound traffic of nodes is open ([ADR-027](decisions.md#adr-027)). Restrict egress with NetworkPolicy.
 - Sandbox nodes have public IPs. Only a security group without inbound rules from the internet protects them.
 - The `apply` role has `PowerUserAccess` and can manage policies in the account regardless of their name. This is acceptable for
   prod in its own account; in a shared account add a permissions boundary.
