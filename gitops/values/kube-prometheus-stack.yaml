@@ -1,0 +1,25 @@
+# EKS does not expose these control plane components.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    # Pick up ServiceMonitors and rules of all components, not only of this release.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+grafana:
+  # Not exposed: use `make grafana` (kubectl port-forward).
+  ingress:
+    enabled: false
+  admin:
+    existingSecret: grafana-admin
+    userKey: username
+    passwordKey: password

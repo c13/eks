@@ -1,0 +1,9 @@
+# The name is fixed: EKS Pod Identity is bound to this service account.
+serviceAccount:
+  name: aws-load-balancer-controller
+# Pod IPs as targets: no extra hop through a node and correct behaviour with Karpenter churn.
+defaultTargetType: ip
+defaultSSLPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { memory: 256Mi }

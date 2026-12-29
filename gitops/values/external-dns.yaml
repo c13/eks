@@ -1,0 +1,8 @@
+serviceAccount:
+  name: external-dns
+sources: [service, ingress, gateway-httproute]
+# sync also deletes records that ExternalDNS itself created; ownership is tracked in TXT records.
+policy: sync
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 128Mi }

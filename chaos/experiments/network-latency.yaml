@@ -1,0 +1,16 @@
+# Expected: responses slow down by about 200 ms, no errors.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: network-latency
+  namespace: chaos-sandbox
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces: [chaos-sandbox]
+    labelSelectors: { app: echo }
+  delay:
+    latency: 200ms
+    jitter: 50ms
+  duration: 60s

@@ -1,0 +1,7 @@
+# Small limits cap the bill if something scales out of control.
+nodePools:
+  spot:
+    limits: { cpu: "16", memory: 64Gi }
+  on-demand:
+    limits: { cpu: "8", memory: 32Gi }
+expireAfter: 168h

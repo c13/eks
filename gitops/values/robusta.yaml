@@ -1,0 +1,23 @@
+# Keys of robusta-secrets: SLACK_API_KEY, ROBUSTA_SIGNING_KEY, OPENAI_API_KEY (docs/secrets.md).
+enablePrometheusStack: false
+# No data is sent to the Robusta SaaS: there is no robusta_sink.
+sinksConfig:
+  - slack_sink:
+      name: slack
+      slack_channel: alerts
+      api_key: "{{ env.SLACK_API_KEY }}"
+globalConfig:
+  signing_key: "{{ env.ROBUSTA_SIGNING_KEY }}"
+  prometheus_url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+runner:
+  sendAdditionalTelemetry: false
+  additional_env_froms:
+    - secretRef:
+        name: robusta-secrets
+holmes:
+  sentryDSN: ""
+  extraEnvVarsSecrets: [robusta-secrets]
+  modelList:
+    default:
+      model: openai/gpt-4.1
+      api_key: envRef:OPENAI_API_KEY

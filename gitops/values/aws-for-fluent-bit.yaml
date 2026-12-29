@@ -1,0 +1,12 @@
+serviceAccount:
+  name: aws-for-fluent-bit
+# The log group is created by Terraform with retention, the agent may only write to it.
+cloudWatchLogs:
+  enabled: true
+  autoCreateGroup: false
+  logStreamPrefix: "node-"
+tolerations:
+  - operator: Exists
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 256Mi }

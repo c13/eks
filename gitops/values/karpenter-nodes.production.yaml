@@ -1,0 +1,9 @@
+instanceCpu: ["2", "4", "8", "16"]
+disruption:
+  consolidateAfter: 20m
+  # One node at a time during working hours (UTC), up to 20% otherwise.
+  budgets:
+    - nodes: "1"
+      schedule: "0 9 * * *"
+      duration: 8h
+    - nodes: "20%"

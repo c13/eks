@@ -1,0 +1,5 @@
+apiVersion: v2
+name: platform-config
+description: Storage class, secret store and credentials shared by platform components
+type: application
+version: 1.0.0

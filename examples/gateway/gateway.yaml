@@ -1,0 +1,68 @@
+# Publishes a service through an ALB with Gateway API. Requires features
+# aws_load_balancer_controller and external_dns, and an ISSUED ACM certificate for the hostname:
+# the controller finds it by name. Replace echo.example.com. An ALB costs money while it exists.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: aws-alb
+spec:
+  controllerName: gateway.k8s.aws/alb
+---
+apiVersion: gateway.k8s.aws/v1
+kind: LoadBalancerConfiguration
+metadata:
+  name: public
+  namespace: chaos-sandbox
+spec:
+  # internal is the safe default for anything that is not meant for the internet.
+  scheme: internet-facing
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public
+  namespace: chaos-sandbox
+spec:
+  gatewayClassName: aws-alb
+  infrastructure:
+    parametersRef:
+      group: gateway.k8s.aws
+      kind: LoadBalancerConfiguration
+      name: public
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: echo.example.com
+      allowedRoutes:
+        namespaces: { from: Same }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: echo
+  namespace: chaos-sandbox
+spec:
+  parentRefs:
+    - name: public
+  hostnames: [echo.example.com]
+  rules:
+    - backendRefs:
+        - name: echo
+          port: 80
+---
+# The namespace denies all traffic by default; let the ALB in from the VPC.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-alb
+  namespace: chaos-sandbox
+spec:
+  podSelector:
+    matchLabels: { app: echo }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock: { cidr: 10.0.0.0/8 }
+      ports:
+        - { port: 8080 }

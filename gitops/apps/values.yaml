@@ -1,0 +1,221 @@
+# Catalog of platform components. Terraform passes repoURL, targetRevision, cluster and features
+# through the root Application; everything else is changed here through pull requests.
+#
+# Fields of a component:
+#   feature    flag from `features` that enables it; empty means always on
+#   wave       sync wave, lower goes first; a wave starts when the previous one is healthy
+#   path       chart directory in this repository, or
+#   chart      repo, name and version of an upstream chart
+#   namespaceAnnotations extra annotations of the namespace
+#   podSecurity Pod Security Admission level of the namespace
+#   values     template with values known only at runtime
+# Static values live in gitops/values/<name>.yaml and <name>.<profile>.yaml.
+repoURL: ""
+targetRevision: main
+
+cluster:
+  name: ""
+  profile: sandbox
+  region: ""
+  accountId: ""
+  vpcId: ""
+  domain: ""
+  nodeRole: ""
+  nodePublicIp: false
+  amiAlias: ""
+  logGroup: ""
+  backupBucket: ""
+  secretsPathPrefix: ""
+
+features: {}
+
+components:
+  # Nodes first: every later component may need them.
+  karpenter-nodes:
+    wave: -10
+    namespace: kube-system
+    path: gitops/charts/karpenter-nodes
+    values: |
+      clusterName: {{ .Values.cluster.name | quote }}
+      nodeRole: {{ .Values.cluster.nodeRole | quote }}
+      amiAlias: {{ .Values.cluster.amiAlias | quote }}
+      associatePublicIPAddress: {{ .Values.cluster.nodePublicIp }}
+
+  # AWS Load Balancer Controller 3.8 is built against Gateway API v1.6.0; upgrade them together.
+  gateway-api-crds:
+    feature: aws_load_balancer_controller
+    wave: -5
+    namespace: kube-system
+    git:
+      repo: https://github.com/kubernetes-sigs/gateway-api
+      path: config/crd
+      revision: v1.6.0
+
+  aws-load-balancer-controller:
+    feature: aws_load_balancer_controller
+    wave: 0
+    namespace: kube-system
+    chart:
+      repo: https://aws.github.io/eks-charts
+      name: aws-load-balancer-controller
+      version: 3.8.0
+    values: |
+      clusterName: {{ .Values.cluster.name | quote }}
+      region: {{ .Values.cluster.region | quote }}
+      vpcId: {{ .Values.cluster.vpcId | quote }}
+
+  external-secrets:
+    feature: external_secrets
+    wave: 0
+    namespace: external-secrets
+    podSecurity: restricted
+    chart:
+      repo: https://charts.external-secrets.io
+      name: external-secrets
+      version: 2.15.0
+
+  kyverno:
+    feature: kyverno
+    wave: 0
+    namespace: kyverno
+    podSecurity: restricted
+    chart:
+      repo: https://kyverno.github.io/kyverno
+      name: kyverno
+      version: 3.10.0
+
+  external-dns:
+    feature: external_dns
+    wave: 1
+    namespace: external-dns
+    podSecurity: restricted
+    chart:
+      repo: https://kubernetes-sigs.github.io/external-dns
+      name: external-dns
+      version: 1.24.0
+    values: |
+      domainFilters: [{{ .Values.cluster.domain | quote }}]
+      txtOwnerId: {{ .Values.cluster.name | quote }}
+      env:
+        - name: AWS_REGION
+          value: {{ .Values.cluster.region | quote }}
+
+  # Storage class, secret store and credentials that the next wave depends on.
+  platform-config:
+    wave: 1
+    namespace: kube-system
+    path: gitops/charts/platform-config
+    values: |
+      region: {{ .Values.cluster.region | quote }}
+      profile: {{ .Values.cluster.profile | quote }}
+      secretsPathPrefix: {{ .Values.cluster.secretsPathPrefix | quote }}
+      features:
+        {{- toYaml .Values.features | nindent 2 }}
+
+  kyverno-policies:
+    feature: kyverno
+    wave: 2
+    namespace: kyverno
+    chart:
+      repo: https://kyverno.github.io/kyverno
+      name: kyverno-policies
+      version: 3.10.0
+
+  kube-prometheus-stack:
+    feature: monitoring
+    wave: 2
+    namespace: monitoring
+    podSecurity: privileged # node-exporter uses host namespaces
+    chart:
+      repo: https://prometheus-community.github.io/helm-charts
+      name: kube-prometheus-stack
+      version: 96.11.1
+    values: |
+      prometheus:
+        prometheusSpec:
+          externalLabels:
+            cluster: {{ .Values.cluster.name | quote }}
+      {{- if .Values.features.robusta }}
+      alertmanager:
+        enabled: true
+        config:
+          route:
+            receiver: robusta
+            routes: []
+          receivers:
+            - name: robusta
+              webhook_configs:
+                - url: http://robusta-runner.robusta.svc.cluster.local/api/alerts
+                  send_resolved: true
+            - name: "null"
+      {{- end }}
+
+  aws-for-fluent-bit:
+    feature: fluent_bit
+    wave: 2
+    namespace: logging
+    podSecurity: privileged # reads /var/log of the node
+    chart:
+      repo: https://aws.github.io/eks-charts
+      name: aws-for-fluent-bit
+      version: 0.2.1
+    values: |
+      cloudWatchLogs:
+        region: {{ .Values.cluster.region | quote }}
+        logGroupName: {{ .Values.cluster.logGroup | quote }}
+
+  velero:
+    feature: velero
+    wave: 2
+    namespace: velero
+    podSecurity: baseline
+    chart:
+      repo: https://vmware-tanzu.github.io/helm-charts
+      name: velero
+      version: 12.2.6
+    values: |
+      configuration:
+        backupStorageLocation:
+          - name: default
+            provider: aws
+            bucket: {{ .Values.cluster.backupBucket | quote }}
+            default: true
+            config:
+              region: {{ .Values.cluster.region | quote }}
+        volumeSnapshotLocation:
+          - name: default
+            provider: aws
+            config:
+              region: {{ .Values.cluster.region | quote }}
+
+  robusta:
+    feature: robusta
+    wave: 3
+    namespace: robusta
+    chart:
+      repo: https://robusta-charts.storage.googleapis.com
+      name: robusta
+      version: 0.57.0
+    values: |
+      clusterName: {{ .Values.cluster.name | quote }}
+      enableHolmesGPT: {{ .Values.features.holmesgpt | default false }}
+
+  chaos-mesh:
+    feature: chaos_mesh
+    wave: 3
+    namespace: chaos-mesh
+    podSecurity: privileged # chaos-daemon enters container namespaces
+    chart:
+      repo: https://charts.chaos-mesh.org
+      name: chaos-mesh
+      version: 2.8.10
+
+  sample-workloads:
+    feature: sample_workloads
+    wave: 4
+    namespace: chaos-sandbox
+    podSecurity: restricted
+    # Chaos Mesh ignores every namespace without this annotation.
+    namespaceAnnotations:
+      chaos-mesh.org/inject: enabled
+    path: gitops/charts/sample-workloads

@@ -1,0 +1,14 @@
+# Every exception has a reason. Remove it when the reason is gone.
+misconfigurations:
+  - id: AWS-0132
+    paths: ["modules/account/cloudtrail.tf", "modules/platform/storage.tf"]
+    statement: SSE-S3 is enabled. A customer managed key adds cost and protects against no additional threat here.
+  - id: AWS-0015
+    paths: ["modules/account/cloudtrail.tf"]
+    statement: Same as AWS-0132 for the trail itself.
+  - id: AWS-0039
+    paths: ["terraform-aws-modules/eks/aws/main.tf"]
+    statement: Trivy cannot see the profile. Production uses a customer managed key, sandbox relies on the envelope encryption with an AWS owned key that EKS always applies.
+  - id: AWS-0104
+    paths: ["terraform-aws-modules/eks/aws/node_groups.tf"]
+    statement: Nodes pull images and call AWS APIs, whose addresses are not fixed. Egress of pods is limited with NetworkPolicy, see ADR-027.

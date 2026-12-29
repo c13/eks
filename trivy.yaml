@@ -1,0 +1,7 @@
+exit-code: 1
+severity: [HIGH, CRITICAL]
+ignorefile: .trivyignore.yaml
+scan:
+  skip-dirs:
+    - "**/.terraform"
+    - "**/.terragrunt-cache"
