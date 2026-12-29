@@ -1,7 +1,11 @@
+# Runs for every pull request into main and after merge. Needs no AWS access.
+# Jobs are independent, so one failure does not hide the results of the others.
 name: ci
 
 on:
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -14,29 +18,60 @@ concurrency:
 
 jobs:
   check:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: format, target: fmt-check }
+          - { name: validate and test, target: validate }
+          - { name: lint, target: lint }
+          - { name: security, target: security }
+          - { name: manifests, target: manifests }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - name: Install PyYAML
+        if: matrix.target == 'manifests'
+        run: python3 -m pip install --user --break-system-packages 'pyyaml==6.0.2'
+      - name: make ${{ matrix.target }}
+        run: make ${{ matrix.target }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # rate limit of the tflint plugin download
+
+  lock-files:
+    # Without committed checksums every run could get different provider builds.
+    name: lock files
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Lock files are committed
         run: |
+          missing=0
           for m in modules/*/; do
-            test -f "${m}.terraform.lock.hcl" || { echo "::error::${m}.terraform.lock.hcl is missing, run 'make lock'"; exit 1; }
+            if [ ! -f "${m}.terraform.lock.hcl" ]; then
+              echo "::error::${m}.terraform.lock.hcl is missing, run 'make lock' and commit the result"
+              missing=1
+            fi
           done
-      - name: Install PyYAML
-        run: python3 -m pip install --user --break-system-packages 'pyyaml==6.0.2'
-      - name: Static checks
-        run: make check
-        env:
-          GITHUB_TOKEN: ${{ github.token }} # tflint plugin download rate limit
+          exit "$missing"
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
       - name: Lock files match the code
-        run: git diff --exit-code -- 'modules/**/.terraform.lock.hcl'
+        run: |
+          for m in modules/*/; do
+            terraform -chdir="$m" init -backend=false -input=false -lockfile=readonly >/dev/null
+          done
 
   macos-shell:
     # The scripts must run with the bash 3.2 and make 3.81 that macOS ships.
+    name: macOS shell
     runs-on: macos-latest
     timeout-minutes: 5
     steps:

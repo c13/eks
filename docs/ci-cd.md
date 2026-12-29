@@ -2,13 +2,16 @@
 
 | Workflow | When | What it does | AWS access |
 |---|---|---|---|
-| `ci` | Every pull request | `make check` | None |
+| `ci` | Pull request into `main`, push to `main` | Format, validate and tests, lint, security, manifests, lock files, bash 3.2 on macOS: a separate job per check | None |
 | `plan` | Pull request that changes `live/` or `modules/` | Plan without changes | Read-only role |
 | `apply` | Manually, from `main` | Plan, approval, apply, smoke tests | Apply role |
 | `sandbox-ttl` | Every hour | Deletes an expired sandbox | Apply role |
 
 The repository is public, and so are the workflow logs. The full Terraform output therefore stays on the runner, and the report
 contains only resource addresses and totals. Pull requests from forks get no AWS access.
+
+To keep `main` from being broken, make the `ci` checks required for this branch in Settings → Rules. `plan` does not run until the
+`PLAN_ENVIRONMENTS` variable is set.
 
 ## Setup
 
